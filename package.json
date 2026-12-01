@@ -1,7 +1,7 @@
 {
     "name": "json-bible",
     "description": "Universal JSON Bible Format",
-    "version": "1.1.8",
+    "version": "1.2.0",
     "main": "dist/index.js",
     "type": "module",
     "files": [
