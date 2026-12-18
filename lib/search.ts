@@ -62,20 +62,34 @@ export function _bookSearch(bible: Bible, searchValue: string) {
 
     function findBooks(name: string) {
         const normalizeBookName = (value: string) => removeSpaces(formatText(value))
+        const formattedSearchName = formatText(name).trim()
         name = normalizeBookName(name)
 
         let matches = []
+        let prefixMatchCount = 0
         for (let book of bible.books) {
-            const bookName = normalizeBookName(book.name)
-            if (bookName.startsWith(name)) matches.push(book)
+            const words = formatText(book.name).split(/\s+/)
+            if (words.join("").startsWith(name)) {
+                matches.push(book)
+                prefixMatchCount++
+            } else if (words.some((_, i) => i > 0 && words.slice(i).join("").startsWith(name))) {
+                matches.push(book)
+            }
         }
 
-        // find exact book match, and return if there's just one match or an existing book
+        // find exact book match, and return if it's the only prefix match or explicitly selected
         const exactMatch = matches.find((book) => normalizeBookName(book.name) === name)
         if (exactMatch) {
-            if (matches.length === 1 || searchValue.endsWith(" ") || reference.chapter || reference.verses.length) return [exactMatch]
+            if (prefixMatchCount === 1 || searchValue.endsWith(" ") || reference.chapter || reference.verses.length) return [exactMatch]
             return matches
         }
+
+        const exactAbbreviationMatch = bible.books.find((book) => book.abbreviation && formatText(book.abbreviation).trim() === formattedSearchName)
+        if (exactAbbreviationMatch) return [exactAbbreviationMatch]
+
+        const initials = getInitials(name)
+        const exactInitialMatch = bible.books.find((book) => getInitials(normalizeBookName(book.name)) === initials)
+        if (exactInitialMatch) return [exactInitialMatch]
 
         const allowAbbreviationLookup = matches.length < 2 || searchValue.endsWith(" ") || reference.chapter || reference.verses.length
         if (allowAbbreviationLookup) {
@@ -197,10 +211,14 @@ function formatText(text: string) {
             // replace diacritic values like á -> a & ö -> o
             .normalize("NFD")
             .replace(/\p{Diacritic}/gu, "")
+            .normalize("NFC")
             // remove special characters
             .replace(/[`!*()\-?;:'",.\p{Pd}]/gu, "")
             .toLowerCase()
     )
+}
+function getInitials(text: string) {
+    return Array.from(text, (character) => character.normalize("NFKD")[0]).join("")
 }
 function removeSpaces(text: string) {
     return text.replace(/\s/g, "")

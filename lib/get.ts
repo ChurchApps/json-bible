@@ -96,12 +96,12 @@ export function getBookAbbreviation(bible: Bible, bookIndex: number) {
 
     if (name === defaultBookName) return abbr[0] + abbr.slice(1).toLowerCase()
 
-    const hasNumber = isNaN(parseInt(name[0]))
-    let shortName = hasNumber ? name.slice(0, 3) : name.replace(/[^\w]/g, "").slice(0, 4)
+    const cleanName = name.replace(/[^\p{L}\p{N}]/gu, "")
+    let shortName = cleanName.slice(0, isNaN(parseInt(name[0])) ? 3 : 4)
 
     // use four characters if same short name ("Jud"ges="Jud"e)
     if (shortName.length === 3 && bible.books.some((a) => a.abbreviation === shortName)) {
-        shortName = name.slice(0, 4)
+        shortName = cleanName.slice(0, 4)
     }
 
     currentBook.abbreviation = shortName

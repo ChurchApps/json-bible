@@ -131,16 +131,16 @@ function splitReferenceString(ref: string) {
 
     // book token allows: unicode letters/marks, spaces, apostrophe, dashes, and internal digits
     const bookRegex = /^(?:\d+\.?\s?)?[\p{L}\p{M}](?:[\p{L}\p{M}\d\s'\p{Pd}]*[\p{L}\p{M}\d])?$/u
-    // (:,.) allowed between chapter/verse - (-+) allowed between verses
-    const tailMatch = value.match(/(?:\s+(?<chapter>\d+)(?:[:,.](?<verses>[0-9,.\-+]+))?|[:,.](?<versesOnly>[0-9,.\-+]+))$/)
+    // Allow localized chapter/verse markers and chapters without a space before them
+    const tailMatch = value.match(/(?:\s+(?<chapter>\d+)(?<tail>(?:\p{L})(?:\s*\d+\p{L})?|[:,.][0-9,.\-+]+)?|(?<=[\p{L}\p{M}])(?<noSpaceChapter>\d+)[:,.](?<noSpaceVerses>[0-9,.\-+]+)|[:,.](?<versesOnly>[0-9,.\-+]+))$/u)
 
     const book = value.slice(0, tailMatch ? tailMatch.index : value.length).trimEnd()
     if (!book || !bookRegex.test(book)) return { book: "", chapter: "", verses: "" }
 
     if (!tailMatch) return { book, chapter: "", verses: "" }
 
-    const chapter = tailMatch.groups?.chapter || ""
-    const verses = tailMatch.groups?.verses || tailMatch.groups?.versesOnly || ""
+    const chapter = tailMatch.groups?.chapter || tailMatch.groups?.noSpaceChapter || ""
+    const verses = tailMatch.groups?.tail?.match(/[0-9,.\-+]+/)?.[0] || tailMatch.groups?.noSpaceVerses || tailMatch.groups?.versesOnly || ""
     return { book, chapter, verses }
 }
 

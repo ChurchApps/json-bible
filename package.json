@@ -12,7 +12,7 @@
         "dev": "node dist/index.js",
         "build": "tsc && node add-js-extension.js",
         "prepare": "npm run build",
-        "test": "echo \"Error: no test specified\" && exit 1"
+        "test": "npm run build && node --test test/search.test.js"
     },
     "author": "vassbo",
     "license": "ISC",
